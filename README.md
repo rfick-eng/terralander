@@ -2,6 +2,9 @@
 
 **Autonome Geländevermessung und Landeplatzsuche mit einer Mini-Drohne**
 
+*Autonomous terrain mapping and landing site selection with a 30 g Crazyflie drone, using only onboard
+sensors. No GPS, no external tracking.*
+
 Die Idee dahinter: Wer an einem unbekannten Ort landen will, muss ihn erst vermessen und dann die
 passende Fläche auswählen. TerraLander löst dieses Landeproblem im Kleinen.
 
