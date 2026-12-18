@@ -1,8 +1,9 @@
 # Crazyflie: Gelände vermessen und auf der besten Fläche landen
 
 Eine 30 g schwere Drohne (Bitcraze Crazyflie mit Flow-Deck v2) fliegt einen unbekannten Bereich in
-Bahnen ab, baut aus einem einzigen Abstandssensor ein Höhenmodell, findet darin die Objekte, wählt
-die höchste ausreichend große Fläche und landet dort. Ohne Kamera, ohne GPS, ohne externes Tracking.
+Bahnen ab, baut aus einem nach unten gerichteten Abstandssensor ein Höhenmodell, findet darin die Objekte, wählt
+die höchste ausreichend große Fläche und landet dort. Ohne GPS und ohne externes Tracking: Ihre
+Position schätzt sie mit dem optischen Flusssensor des Flow-Decks und der Trägheitssensorik.
 
 Entstanden bei einem Drohnen-Hackathon eines Universitätslehrstuhls.
 
@@ -38,7 +39,7 @@ Echte Flüge mit einem Karton von 35,5 × 26,5 × 15 cm:
 |---|---|
 | Gemessene Höhe (4 Flüge über 120 × 140 cm) | 14,6 bis 15,5 cm |
 | Gemessene Grundfläche aus dem Raster | 30–40 × 35–45 cm, also etwas zu groß |
-| Landungen auf dem Karton, 120 × 140 cm | 3 von 3, nicht immer mittig |
+| Landungen auf dem Karton, 120 × 140 cm | 3 von 3 zu Ende geflogenen Versuchen, nicht immer mittig; ein weiterer wurde von Hand abgebrochen |
 | Flugdauer mit 16 Bahnen | ca. 80 s, mit Nachmessen ca. 93 s |
 
 In der Simulation landete die Drohne mit Nachmessen in 26 von 26 Flügen auf dem Karton.
