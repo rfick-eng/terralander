@@ -526,17 +526,18 @@ class Mission:
             return None
         spot = spot._replace(x=shape.x, y=shape.y)
         total = np.zeros(2)
-        spans = []
         for attempt in range(MAX_CROSS):
             at = spot._replace(x=spot.x + float(total[0]), y=spot.y + float(total[1]))
-            spans += self._cross(at)
+            # Nur der jüngste Überflug zählt: Bis zum zweiten ist der erste schon verwandert.
+            spans = self._cross(at)
             self.hold(1.0)      # ohne Messwerte danach ist die Höhe am Ende des Flugs unsicher
             points = self.terrain()
             fresh = [p for p in points if any(a <= p.t <= b for a, b in spans)]
             if len(fresh) < 100:
                 return None
             before = total
-            total, error = rechteck.shift(shape, table(fresh))
+            rest, error = rechteck.shift(shape._replace(x=at.x, y=at.y), table(fresh))
+            total = total + rest
             self.say(f"  Seit dem Scan gewandert: {total[0] * 100:+.0f} cm vor/zurück, "
                      f"{total[1] * 100:+.0f} cm seitlich (Restfehler {error * 100:.1f} cm)")
             # Lag das Ziel weit daneben, schnitten die Überflüge nur seinen Rand: nochmal.

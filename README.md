@@ -44,7 +44,7 @@ Echte Flüge mit einem Karton von 35,5 × 26,5 × 15 cm:
 |---|---|
 | Gemessene Höhe (5 Flüge über 120 × 140 cm, ohne `--turn`) | 14,6 bis 15,9 cm |
 | Gemessene Grundfläche aus dem Raster | 30–40 × 35–45 cm, also etwas zu groß |
-| Landungen auf dem Karton, 120 × 140 cm, ohne `--turn` | 3 von 4 zu Ende geflogenen Versuchen. Einmal landete sie daneben, weil die Position 17 cm gewandert war; die Korrektur wurde danach verbessert. Zwei weitere Flüge brachen vorher ab, einer davon mit Absturz beim Schweben (Ursache ungeklärt). |
+| Landungen auf dem Karton, ohne `--turn` | 3 von 6 zu Ende geflogenen Versuchen. Einmal landete sie daneben, einmal traf sie die Kante und kippte herunter, einmal brach sie die Landung ab und flog zum Start zurück. Nach jedem dieser Flüge wurde die Landung verbessert. Dazu kamen Abbrüche wegen leerem Akku, von Hand und ein Absturz beim Schweben (Ursache ungeklärt). |
 | Flugdauer mit 16 Bahnen | ca. 80 s, mit Nachmessen ca. 93 s |
 
 In der Simulation (120 × 120 cm) landete die Drohne mit Nachmessen in 26 von 26 Flügen auf dem Karton.
