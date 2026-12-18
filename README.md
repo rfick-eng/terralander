@@ -1,0 +1,110 @@
+# Crazyflie: Gelände vermessen und auf der besten Fläche landen
+
+Eine 30 g schwere Drohne (Bitcraze Crazyflie mit Flow-Deck v2) fliegt einen unbekannten Bereich in
+Bahnen ab, baut aus einem einzigen Abstandssensor ein Höhenmodell, findet darin die Objekte, wählt
+die höchste ausreichend große Fläche und landet dort. Ohne Kamera, ohne GPS, ohne externes Tracking.
+
+Entstanden bei einem Drohnen-Hackathon eines Universitätslehrstuhls.
+
+![Höhenmodell links, erkannte Objekte als Hitboxen rechts](bilder/3d_ansicht.png)
+
+Ein echter Flug zum Drehen und Zoomen: [`beispiel/modell_3d.html`](beispiel/modell_3d.html)
+herunterladen und im Browser öffnen.
+
+## Ablauf
+
+1. **Abheben** und den Schwebeschub messen.
+2. **Scannen** in parallelen Bahnen, z. B. 16 Bahnen auf 120 × 140 cm.
+3. **Höhenmodell** berechnen, Objekte finden und vermessen.
+4. **Landeplatz wählen:** die höchste Fläche, die breit genug ist.
+5. **Nachmessen** (`--remeasure`): Ziel zweimal kreuzweise überfliegen und ausgleichen, wie weit die
+   Positionsschätzung seit dem Scan gewandert ist.
+6. **Landen** und 3D-Ansicht speichern.
+
+## Was daran schwierig war
+
+| Problem | Lösung |
+|---|---|
+| Die Firmware hält den Abstand nach unten konstant. Über einem Karton steigt die Drohne deshalb mit, und der Karton ist in den Daten kaum zu sehen. | Auf den Bahnen ist der Höhenregler eingefroren. Das Programm führt den Schub selbst sanft nach und rechnet Objekte dabei heraus (`hoehe.py`). |
+| Flughöhe und Geländehöhe sind nicht getrennt messbar. | Beide werden nach dem Scan gemeinsam aus Abstand und Beschleunigung geschätzt (`terrain.py`). |
+| Der Messfleck ist am Boden rund 17 cm breit und verwischt Kanten. | Ein Rechteck mit weichem Rand wird an die Messwerte angepasst: Mitte, Drehung, Größe (`rechteck.py`). |
+| Die Positionsschätzung wandert im Flug um mehrere cm. | Das Rechteck wird vor der Landung in frischen Messwerten wiedergesucht. |
+
+## Ergebnisse
+
+Echte Flüge mit einem Karton von 35,5 × 26,5 × 15 cm:
+
+| | |
+|---|---|
+| Gemessene Höhe (4 Flüge über 120 × 140 cm) | 14,6 bis 15,5 cm |
+| Gemessene Grundfläche aus dem Raster | 30–40 × 35–45 cm, also etwas zu groß |
+| Landungen auf dem Karton, 120 × 140 cm | 3 von 3, nicht immer mittig |
+| Flugdauer mit 16 Bahnen | ca. 80 s, mit Nachmessen ca. 93 s |
+
+In der Simulation landete die Drohne mit Nachmessen in 26 von 26 Flügen auf dem Karton.
+
+**Grenzen:** Von schmalen Objekten (unter ca. 20 cm) sind nur die Position und eine Mindesthöhe
+bekannt. Sehr flache Objekte können fehlen, und schwache Spuren sind manchmal Fehlalarme. Sie sind als
+„unsicher“ markiert. In früheren Testflügen rutschte die Drohne auch von der Kante oder stürzte ab.
+
+## Hardware und Installation
+
+Crazyflie 2.x, Flow-Deck v2, Crazyradio. Python 3 unter Linux.
+
+```bash
+uv venv && uv pip install -r requirements.txt
+source .venv/bin/activate
+python main.py sim             # ohne Hardware
+python main.py check           # Sensoren prüfen, Motoren bleiben aus
+python main.py survey          # nur scannen, Landung am Start
+python main.py fly             # scannen und auf der besten Fläche landen
+```
+
+Der vollständige Flug von oben:
+
+```bash
+python main.py fly --size 1.2 1.4 --spacing 0.094 --max-obstacle 0.25 --hold-height --remeasure --out show
+```
+
+| Option | Bedeutung |
+|---|---|
+| `--size VORNE LINKS` | Bereich in m |
+| `--max-obstacle` | höchstes Objekt in m, bestimmt die Flughöhe |
+| `--spacing` | Abstand der Bahnen in m |
+| `--hold-height` | Höhenregler auf den Bahnen einfrieren |
+| `--remeasure` | Ziel vor der Landung nachmessen |
+| `--turn` | am Bahnende umdrehen und immer mit der Nase voraus fliegen (neu, bisher nur simuliert) |
+| `--min-height` | flachere Flächen zählen als Boden (Standard 5 cm) |
+| `--uri` | Adresse der Drohne |
+
+## Aufbau und Sicherheit
+
+- Die Drohne startet in der **hinteren rechten Ecke** und fliegt nach vorne (+x) und links (+y).
+  Rundum etwa 50 cm Platz lassen, Zuschauer auf Abstand.
+- Gemusterter, gut beleuchteter Boden. Die **Bahnenden müssen freier Boden** sein.
+- Die Drohne fliegt 35 cm über `--max-obstacle` und sieht nur nach unten: **Höhere Objekte rammt sie.**
+- Mindestens 15 cm Platz zwischen den Objekten.
+- Akku möglichst voll (ab 4,1 V). Unter 3,2 V im Flug bricht sie ab und kehrt zum Start zurück.
+- **Strg+C** landet an Ort und Stelle, **ein zweites Strg+C** schaltet die Motoren ab.
+
+## Ausgabe
+
+Jeder Flug bekommt einen eigenen Ordner:
+
+- `modell_3d.html`: drehbare 3D-Ansicht, Gelände und Hitboxen nebeneinander, mit abspielbarem Flug
+- `modell.png`, `modell.obj`, `modell.npz`: Karte, 3D-Modell, Raster
+- `modell_objekte.csv`, `modell_messpunkte.csv`: Objekte und Geländepunkte
+- `rohdaten.csv`, `sollwerte.csv`, `flugdaten.csv`, `meldungen.txt`: Flugdaten, auch nach einem Abbruch
+
+## Dateien
+
+| Datei | Aufgabe |
+|---|---|
+| `main.py` | Startprogramm und Optionen |
+| `mission.py` | Flugablauf und Abbruchregeln |
+| `drone.py`, `sim.py` | echte Crazyflie und Simulation mit derselben Schnittstelle |
+| `terrain.py`, `hoehe.py` | Geländehöhe nach dem Scan und Flughöhe im Flug |
+| `heightmap.py`, `objekte.py`, `rechteck.py` | Höhenkarte, Objekterkennung, Vermessung |
+| `ansicht3d.py`, `ansicht3d.html`, `karte.py` | 3D-Ansicht, Karten neu zeichnen |
+| `handtest.py` | Sensortest von Hand, Motoren aus |
+| `test_mission.py` | Tests: `python -m pytest -q` |

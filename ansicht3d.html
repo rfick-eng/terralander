@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__TITLE__</title>
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#191919;--ink2:#666;--line:#d9d9d9;--path:#f47230;--btn:#f3f3f3}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#191919;--ink:#efefef;--ink2:#9c9c9c;--line:#3d3d3d;--path:#e76624;--btn:#282828}}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,sans-serif;display:flex;flex-direction:column}
+header{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:14px 20px}
+h1{font-size:18px;font-weight:600;margin:0}#facts{color:var(--ink2);margin-right:auto}
+button,select{font:inherit;color:inherit;background:var(--btn);border:1px solid var(--line);border-radius:6px;padding:5px 11px;cursor:pointer}
+button:focus-visible,select:focus-visible,canvas:focus-visible{outline:2px solid #257de0;outline-offset:1px}
+label{display:inline-flex;gap:6px;align-items:center}
+main{position:relative;flex:1;min-height:0}canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
+canvas.drag{cursor:grabbing}
+#legend{position:absolute;right:20px;top:12px;font-size:13px;color:var(--ink2);pointer-events:none;display:flex;gap:8px}
+#ramp{width:12px;height:150px;border-radius:3px}#ticks{display:flex;flex-direction:column;justify-content:space-between}
+#tip{position:absolute;display:none;pointer-events:none;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 9px;font-size:13px;white-space:nowrap}
+#hint{position:absolute;left:20px;bottom:12px;font-size:13px;color:var(--ink2);pointer-events:none}
+</style></head><body>
+<header><h1>__TITLE__</h1><span id="facts"></span>
+<button id="play">Flug abspielen</button>
+<label><input type="checkbox" id="path" checked>Flugbahn</label>
+<label>Ansicht <select id="mode"><option value="split">nebeneinander</option><option value="map">Gelände</option><option value="box">Boxen</option><option value="both">Gelände + Boxen</option></select></label>
+<label>Höhe <select id="ex"><option value="1">echt</option><option value="2">2-fach</option><option value="4">4-fach</option></select></label>
+<button id="top">Von oben</button><button id="reset">Schräg</button></header>
+<main><canvas id="c" tabindex="0" aria-label="Drehbares 3D-Höhenmodell. Pfeiltasten drehen, Plus und Minus zoomen."></canvas>
+<div id="legend"><div id="ramp"></div><div id="ticks"></div></div><div id="tip"></div>
+<div id="hint">Ziehen: drehen · Mausrad: zoomen · Zeigen: Höhe ablesen</div></main>
+<script>
+const D=__DATA__;
+const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d'),mq=matchMedia('(prefers-color-scheme:dark)');
+const RAMP=['#cce3fd','#b6d5f8','#9dc8f7','#84b9f3','#6aabf1','#519ced','#338ced','#257de0','#2370cd','#1b64be','#1757ac','#0f4a96','#0e3d7e'].map(h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16)));
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const nx=D.xs.length,ny=D.ys.length,x0=D.xs[0],x1=D.xs[nx-1],y0=D.ys[0],y1=D.ys[ny-1],cx=(x0+x1)/2,cy=(y0+y1)/2;
+const peak=Math.max(0,...D.h.flat().filter(v=>v!==null)),vmax=Math.max(.2,peak),size=Math.hypot(x1-x0,y1-y0);
+const HOME={a:-.55,e:.62,z:1};let OX=0,OY=0,FW=0,cam={...HOME},ex=1,W=0,H=0,play=null,pointer=null,S=[],raf=0;
+// Raster verfeinern (bilinear), unbekannte Zellen bleiben Lücken
+const K=3,mx=(nx-1)*K+1,my=(ny-1)*K+1,G=[];
+for(let i=0;i<mx;i++){G.push([]);for(let j=0;j<my;j++){const a=Math.min(i/K|0,nx-2),b=Math.min(j/K|0,ny-2),u=i/K-a,v=j/K-b;
+ const q=[[D.h[a][b],(1-u)*(1-v)],[D.h[a+1][b],u*(1-v)],[D.h[a][b+1],(1-u)*v],[D.h[a+1][b+1],u*v]].filter(p=>p[1]>1e-9);
+ const z=q.some(p=>p[0]===null)?null:Math.max(0,q.reduce((s,p)=>s+p[0]*p[1],0));
+ G[i].push([x0+(x1-x0)*i/(mx-1),y0+(y1-y0)*j/(my-1),z])}}
+function color(z,l=1){let t=Math.min(1,Math.max(0,z/vmax));if(mq.matches)t=1-t;t*=RAMP.length-1;const i=Math.min(RAMP.length-2,t|0),f=t-i;
+ return'rgb('+RAMP[i].map((c,k)=>Math.min(255,Math.round((c+(RAMP[i+1][k]-c)*f)*l))).join()+')'}
+// Ausschnitt: Kugel um Fläche und (falls sichtbar) Flugbahn, damit beim Drehen nichts abgeschnitten wird
+const zPath=Math.max(0,...D.p.map(p=>p[3]));let ZC=0,RAD=1,DIST=3;
+function fit(){const top=Math.max(peak,$('path').checked||play?zPath:0)*ex;ZC=top/2;RAD=Math.hypot(size/2,ZC);DIST=9*RAD}
+function proj(x,y,z){const ca=Math.cos(cam.a),sa=Math.sin(cam.a),ce=Math.cos(cam.e),se=Math.sin(cam.e);x-=cx;y-=cy;z=z*ex-ZC;
+ const f=x*ca+y*sa,r=x*sa-y*ca,d=f*ce-z*se,u=f*se+z*ce,s=Math.min(W,H)*.47/RAD*DIST*cam.z/(DIST+d);return[OX+W/2+r*s,OY+H/2-u*s,d]}
+function line(P,w,c){g.beginPath();P.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.lineWidth=w;g.strokeStyle=c;g.stroke()}
+function text(s,p,dx=0,dy=0,al='center'){g.font='13px system-ui,sans-serif';g.textAlign=al;g.lineWidth=4;g.lineJoin='round';g.strokeStyle=css('--bg');g.strokeText(s,p[0]+dx,p[1]+dy);g.fillStyle=css('--ink');g.fillText(s,p[0]+dx,p[1]+dy)}
+const cm=v=>Math.round(v*100)+' cm';
+// Eine Ansicht oder zwei mit gemeinsamer Kamera (schmales Fenster: untereinander)
+function draw(){raf=0;const r=devicePixelRatio||1,m=$('mode').value;OX=OY=0;W=FW=cv.clientWidth;H=cv.clientHeight;if(cv.width!=W*r|0||cv.height!=H*r|0){cv.width=W*r;cv.height=H*r}
+ g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,W,H);$('tip').style.display='none';fit();
+ if(m!='split')return pane(m);
+ const wide=W>=H,w=W,h=H;if(wide)W/=2;else H/=2;
+ [['map','Gelände'],['box','Hitboxen']].forEach(([k,name],i)=>{OX=wide?i*W:0;OY=wide?0:i*H;g.save();g.beginPath();g.rect(OX,OY,W,H);g.clip();pane(k);text(name,[OX+20,OY+22],0,0,'left');g.restore()});
+ line(wide?[[w/2,0],[w/2,h]]:[[0,h/2],[w,h/2]],1,css('--line'))}
+function pane(mode){const mouse=pointer&&pointer[0]>=OX&&pointer[0]<OX+W&&pointer[1]>=OY&&pointer[1]<OY+H?pointer:null,pc=css('--path'),ln=css('--line'),items=[];
+ S=G.map(R=>R.map(p=>p[2]===null?null:proj(...p)));
+ line([[x0,y0],[x1,y0],[x1,y1],[x0,y1],[x0,y0]].map(p=>proj(p[0],p[1],0)),1.5,ln);
+ const dx=G[1][0][0]-G[0][0][0],dy=G[0][1][1]-G[0][0][1];
+ if(mode=='box'){poly([[x0,y0],[x1,y0],[x1,y1],[x0,y1]].map(p=>proj(p[0],p[1],0)));g.fillStyle=color(0);g.fill();drawBoxes(false)}
+ else for(let i=0;i<mx-1;i++)for(let j=0;j<my-1;j++){const q=[S[i][j],S[i+1][j],S[i+1][j+1],S[i][j+1]];if(q.includes(null))continue;
+  const a=G[i][j][2],b=G[i+1][j][2],c=G[i+1][j+1][2],d=G[i][j+1][2],gx=(b+c-a-d)/2/dx,gy=(c+d-a-b)/2/dy,l=.70+.32*(.45*gx+.35*gy+.82)/Math.hypot(gx,gy,1);
+  items.push([(q[0][2]+q[2][2])/2,()=>{g.beginPath();q.forEach((p,k)=>k?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fillStyle=g.strokeStyle=color((a+b+c+d)/4,l);g.lineWidth=.8;g.fill();g.stroke()}])}
+ const n=play?play.i:D.p.length-1;
+ if($('path').checked||play)for(let i=1;i<=n;i++){const a=proj(...D.p[i-1].slice(1)),b=proj(...D.p[i].slice(1));items.push([(a[2]+b[2])/2-.01,()=>{g.lineCap='round';line([a,b],2,pc)}])}
+ if(mode=='both'){items.push([-1e9,()=>drawBoxes(true)])}
+ items.sort((a,b)=>b[0]-a[0]).forEach(t=>t[1]());
+ if(play&&D.p[n]){const p=D.p[n],a=proj(p[1],p[2],p[3]),b=proj(p[1],p[2],p[4]);g.setLineDash([4,4]);line([a,b],1.5,css('--ink2'));g.setLineDash([]);
+  const o=.046,R=[[o,o],[o,-o],[-o,-o],[-o,o]].map(v=>proj(p[1]+v[0]*.75,p[2]+v[1]*.75,p[3]));line([R[0],R[2]],2.5,css('--ink'));line([R[1],R[3]],2.5,css('--ink'));R.forEach(q=>{g.beginPath();g.ellipse(q[0],q[1],9*cam.z,Math.max(2,9*cam.z*Math.sin(cam.e)),0,0,7);g.lineWidth=2;g.strokeStyle=pc;g.stroke()});
+  text(cm(p[3])+' hoch',a,0,-20)}
+ if(D.spot){const p=proj(D.spot[0],D.spot[1],D.spot[2]);g.beginPath();g.arc(p[0],p[1],6,0,7);g.fillStyle=css('--ink');g.fill();g.lineWidth=2;g.strokeStyle=css('--bg');g.stroke();text('Landeplatz, '+cm(D.spot[2]),p,0,-13)}
+ D.o.forEach((b,i)=>{if(!D.spot||Math.abs(D.spot[0]-b[0])>b[2]/2||Math.abs(D.spot[1]-b[1])>b[3]/2){const p=proj(b[0],b[1],b[4]);if(b[5]){g.beginPath();g.arc(p[0],p[1],5,0,7);g.fillStyle=css('--bg');g.fill();g.lineWidth=2;g.strokeStyle=css('--ink');g.stroke()}text((i+1)+': '+(b[5]==2?'unsicher, mind. ':b[5]?'schmal, mind. ':'')+cm(b[4]),p,0,-10)}});
+ const o=.05*size;text('Start',proj(0,0,0),0,20);text(cm(x1)+' nach vorne',proj(x1,y0-o,0));if(y1>.01)text(cm(y1)+' nach links',proj(x0-o,y1,0));
+ if(mode=='box'&&mouse&&!drag)boxTip(mouse);else if(mouse&&!drag){let best=null,bd=144;for(let i=0;i<mx;i++)for(let j=0;j<my;j++){const p=S[i][j];if(!p)continue;const d=(p[0]-mouse[0])**2+(p[1]-mouse[1])**2;if(d<bd-1||(d<bd+40&&best&&p[2]<best[2]-.05)){bd=Math.min(bd,d);best=[i,j,p[2]]}}
+  const t=$('tip');if(best){const q=G[best[0]][best[1]];t.textContent=(q[2]*100).toFixed(1).replace('.',',')+' cm hoch  ('+cm(q[0])+' vor, '+cm(q[1])+' links)';t.style.display='block';t.style.left=Math.min(mouse[0]+14,FW-t.offsetWidth-8)+'px';t.style.top=mouse[1]+14+'px'}else t.style.display='none'}}
+// Quader: 4 Ecken am Boden und oben, nur die zur Kamera zeigenden Flächen
+function faces(b){const c=Math.cos(b[2]),s=Math.sin(b[2]),q=[[1,1],[-1,1],[-1,-1],[1,-1]].map(([u,v])=>[b[0]+u*b[3]/2*c-v*b[4]/2*s,b[1]+u*b[3]/2*s+v*b[4]/2*c]);
+ const lo=q.map(p=>proj(p[0],p[1],0)),hi=q.map(p=>proj(p[0],p[1],b[5])),F=[];
+ for(let i=0;i<4;i++){const k=(i+1)%4,nx=q[i][0]+q[k][0]-2*b[0],ny=q[i][1]+q[k][1]-2*b[1],n=Math.hypot(nx,ny);
+  F.push({p:[lo[i],lo[k],hi[k],hi[i]],l:.72+.12*(nx*Math.sin(cam.a)-ny*Math.cos(cam.a))/n,front:nx*Math.cos(cam.a)+ny*Math.sin(cam.a)<0})}
+ F.push({p:hi,l:1,front:true});return F}
+function poly(P){g.beginPath();P.forEach((p,k)=>k?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath()}
+function drawBoxes(wire){const ink=css('--ink');g.lineJoin='round';
+ D.b.map(b=>[proj(b[0],b[1],0)[2],b]).sort((a,b)=>b[0]-a[0]).forEach(([,b])=>{g.setLineDash(b[6]?[4,3]:[]);g.lineWidth=1.5;g.strokeStyle=ink;
+  faces(b).filter(f=>wire||f.front).forEach(f=>{poly(f.p);if(!wire){g.fillStyle=color(b[5],f.l);g.fill()}g.stroke()})});g.setLineDash([])}
+function inside(P,m){let r=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>m[1])!=(b[1]>m[1])&&m[0]<(b[0]-a[0])*(m[1]-a[1])/(b[1]-a[1])+a[0])r=!r}return r}
+function boxTip(mouse){const t=$('tip'),hit=D.b.map((b,i)=>[proj(b[0],b[1],0)[2],b,i]).sort((a,b)=>a[0]-b[0]).find(([,b])=>faces(b).some(f=>f.front&&inside(f.p,mouse)));
+ if(!hit)return;const b=hit[1];
+ t.textContent='Box '+(hit[2]+1)+': '+(b[6]?'mind. '+cm(b[5])+' hoch, Breite nicht messbar':cm(Math.max(b[3],b[4]))+' × '+cm(Math.min(b[3],b[4]))+', '+cm(b[5])+' hoch');
+ t.style.display='block';t.style.left=Math.min(mouse[0]+14,FW-t.offsetWidth-8)+'px';t.style.top=mouse[1]+14+'px'}
+function redraw(){if(!raf)raf=requestAnimationFrame(draw)}
+function legend(){const n=8;$('ramp').style.background='linear-gradient(to top,'+Array.from({length:n+1},(_,i)=>color(vmax*i/n)).join()+')';$('ticks').innerHTML=[1,.75,.5,.25,0].map(f=>'<span>'+cm(vmax*f)+'</span>').join('')}
+let drag=null;
+cv.onpointerdown=e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId);cv.classList.add('drag')};
+cv.onpointermove=e=>{const b=cv.getBoundingClientRect();pointer=[e.clientX-b.left,e.clientY-b.top];if(drag){cam.a+=(e.clientX-drag[0])*.008;cam.e=Math.min(1.57,Math.max(.08,cam.e+(e.clientY-drag[1])*.008));drag=[e.clientX,e.clientY]}redraw()};
+cv.onpointerup=cv.onpointercancel=()=>{drag=null;cv.classList.remove('drag');redraw()};cv.onpointerleave=()=>{pointer=null;redraw()};
+const zoom=f=>{cam.z=Math.min(5,Math.max(.4,cam.z*f));redraw()};
+cv.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.001))},{passive:false});
+cv.onkeydown=e=>{const k={ArrowLeft:['a',-.1],ArrowRight:['a',.1],ArrowUp:['e',.1],ArrowDown:['e',-.1]}[e.key];if(k){cam[k[0]]+=k[1];cam.e=Math.min(1.57,Math.max(.08,cam.e));redraw();e.preventDefault()}else if(e.key=='+')zoom(1.15);else if(e.key=='-')zoom(.87)};
+$('path').onchange=$('mode').onchange=redraw;if(location.hash=='#boxen')$('mode').value='box';if(location.hash=='#gelaende')$('mode').value='map';if(location.hash=='#beides')$('mode').value='both';$('ex').onchange=e=>{ex=+e.target.value;redraw()};
+$('top').onclick=()=>{cam={a:0,e:1.57,z:1};redraw()};$('reset').onclick=()=>{cam={...HOME};redraw()};
+function stop(){play=null;$('play').textContent='Flug abspielen';redraw()}
+$('play').onclick=()=>{if(play)return stop();if(!D.p.length)return;const me=play={i:0,t:performance.now()};$('play').textContent='Stopp';
+ (function step(now){if(play!==me)return;const t=D.p[0][0]+(now-me.t)/1000;while(me.i<D.p.length-1&&D.p[me.i+1][0]<=t)me.i++;draw();me.i<D.p.length-1?requestAnimationFrame(step):setTimeout(()=>play===me&&stop(),1200)})(me.t)};
+$('facts').textContent='höchster Punkt '+cm(peak)+(D.spot?'':', kein Landeplatz');
+mq.onchange=()=>{legend();redraw()};onresize=redraw;legend();draw();
+</script></body></html>
