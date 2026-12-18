@@ -63,6 +63,7 @@ def lawnmower(bounds, spacing, along_x=True):
 
 
 LINE_SPEED = 0.75           # m/s auf eingefrorenen Bahnen: schnell, damit wenig Zeit zum Driften
+MAX_CROSS = 2                # so oft wird das Ziel höchstens kreuzweise überflogen
 MAX_FROZEN = 3.2            # s, danach wird der Höhenregler auf jeden Fall wieder eingeschaltet
 TAKEOFF_THRUST = 44000      # Startwert; den genauen Schwebeschub misst das Programm selbst
 STEER_P, STEER_D = 6000, 5000   # Schub je m und je m/s, siehe _steer_height
@@ -516,6 +517,29 @@ class Mission:
         if shape.fehler > 0.03:
             return None
         spot = spot._replace(x=shape.x, y=shape.y)
+        total = np.zeros(2)
+        spans = []
+        for attempt in range(MAX_CROSS):
+            at = spot._replace(x=spot.x + float(total[0]), y=spot.y + float(total[1]))
+            spans += self._cross(at)
+            self.hold(1.0)      # ohne Messwerte danach ist die Höhe am Ende des Flugs unsicher
+            points = self.terrain()
+            fresh = [p for p in points if any(a <= p.t <= b for a, b in spans)]
+            if len(fresh) < 100:
+                return None
+            before = total
+            total, error = rechteck.shift(shape, table(fresh))
+            self.say(f"  Seit dem Scan gewandert: {total[0] * 100:+.0f} cm vor/zurück, "
+                     f"{total[1] * 100:+.0f} cm seitlich (Restfehler {error * 100:.1f} cm)")
+            # Lag das Ziel weit daneben, schnitten die Überflüge nur seinen Rand: nochmal.
+            if np.hypot(*(total - before)) < 0.05:
+                break
+        if error > 0.035:
+            return None
+        return spot._replace(x=spot.x + float(total[0]), y=spot.y + float(total[1]))
+
+    def _cross(self, spot):
+        """Quer und längs über das Ziel fliegen, Zeitspannen der beiden Bahnen zurückgeben."""
         reach = min(spot.clearance, 0.35) + 0.30
         x0, x1, y0, y1 = self.survey_bounds()
         lo = np.maximum([spot.x - reach, spot.y - reach], [x0 - 0.2, y0 - 0.2])
@@ -527,17 +551,7 @@ class Mission:
             start = self.last.t
             self._frozen_line(bx, by)
             spans.append((start, self.last.t))
-        self.hold(1.0)      # ohne Messwerte danach ist die Höhe am Ende des Flugs unsicher
-        points = self.terrain()
-        fresh = [p for p in points if any(start <= p.t <= end for start, end in spans)]
-        if len(fresh) < 100:
-            return None
-        shift, error = rechteck.shift(shape, table(fresh))
-        self.say(f"  Seit dem Scan gewandert: {shift[0] * 100:+.0f} cm vor/zurück, "
-                 f"{shift[1] * 100:+.0f} cm seitlich (Restfehler {error * 100:.1f} cm)")
-        if error > 0.035:
-            return None
-        return spot._replace(x=spot.x + float(shift[0]), y=spot.y + float(shift[1]))
+        return spans
 
     def _refine(self, spot):
         """Umgebung des Ziels quer zur ersten Richtung eng abfliegen (gegen xy-Drift)."""

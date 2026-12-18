@@ -40,11 +40,24 @@ def fit(data, x, y, height, size=None):
     return Rechteck(*map(float, best.x), error)
 
 
+REACH = 0.25    # m, größte Verschiebung, die gesucht wird
 PRIOR = 3.0     # Vorliebe für kleine Verschiebungen: senkt einzelne Ausreißer deutlich
+WEAK = 0.5      # schwache Vorliebe, wenn die Messwerte klar für eine große sprechen
+CLEAR = 0.80    # so viel kleiner muss der Restfehler dafür sein
 
 
 def shift(rect, data):
-    """Um wie viel ist dasselbe Rechteck in den frischen Messwerten verschoben?"""
+    """Um wie viel ist dasselbe Rechteck in den frischen Messwerten verschoben?
+
+    Im echten Flug wanderte die Position schon um 17 cm. Mit starker Vorliebe für kleine
+    Verschiebungen wurden daraus 2 cm, und die Drohne landete neben dem Karton. Passt eine
+    große Verschiebung deutlich besser zu den Messwerten, gilt deshalb sie.
+    """
+    careful, free = _shift(rect, data, PRIOR), _shift(rect, data, WEAK)
+    return free if free[1] < CLEAR * careful[1] else careful
+
+
+def _shift(rect, data, prior):
     data = _thin(data[np.hypot(data[:, 0] - rect.x, data[:, 1] - rect.y) < 0.45])
     shape = np.array(rect[:7])
 
@@ -56,8 +69,8 @@ def shift(rect, data):
     def cost(q):
         e = residual(q)
         soft = np.sign(e) * 0.02 * np.sqrt(2 * (np.sqrt(1 + (e / 0.02) ** 2) - 1))
-        return np.r_[soft, PRIOR * q[:2]]
+        return np.r_[soft, prior * q[:2]]
     best = min((least_squares(cost, [dx, dy, 0],
-                              bounds=([-.2, -.2, -.02], [.2, .2, .02]))
-                for dx in (-.05, .05) for dy in (-.05, .05)), key=lambda r: r.cost)
+                              bounds=([-REACH, -REACH, -.02], [REACH, REACH, .02]))
+                for dx in (-.08, .08) for dy in (-.08, .08)), key=lambda r: r.cost)
     return best.x[:2], float(np.mean(np.abs(residual(best.x))))

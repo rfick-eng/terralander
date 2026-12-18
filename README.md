@@ -34,7 +34,7 @@ herunterladen und im Browser öffnen.
 | Die Firmware hält den Abstand nach unten konstant. Über einem Karton steigt die Drohne deshalb mit, und der Karton ist in den Daten kaum zu sehen. | Auf den Bahnen ist der Höhenregler eingefroren. Das Programm führt den Schub selbst sanft nach und rechnet Objekte dabei heraus (`hoehe.py`). |
 | Flughöhe und Geländehöhe sind nicht getrennt messbar. | Beide werden nach dem Scan gemeinsam aus Abstand und Beschleunigung geschätzt (`terrain.py`). |
 | Der Messfleck ist am Boden rund 17 cm breit und verwischt Kanten. | Ein Rechteck mit weichem Rand wird an die Messwerte angepasst: Mitte, Drehung, Größe (`rechteck.py`). |
-| Die Positionsschätzung wandert im Flug um mehrere cm. | Das Rechteck wird vor der Landung in frischen Messwerten wiedergesucht. |
+| Die Positionsschätzung wandert im Flug um mehrere cm. | Das Rechteck wird vor der Landung in frischen Messwerten wiedergesucht, bei großer Abweichung zweimal. |
 
 ## Ergebnisse
 
@@ -42,12 +42,12 @@ Echte Flüge mit einem Karton von 35,5 × 26,5 × 15 cm:
 
 | | |
 |---|---|
-| Gemessene Höhe (4 Flüge über 120 × 140 cm) | 14,6 bis 15,5 cm |
+| Gemessene Höhe (5 Flüge über 120 × 140 cm, ohne `--turn`) | 14,6 bis 15,9 cm |
 | Gemessene Grundfläche aus dem Raster | 30–40 × 35–45 cm, also etwas zu groß |
-| Landungen auf dem Karton, 120 × 140 cm | 3 von 3 zu Ende geflogenen Versuchen, nicht immer mittig; ein weiterer wurde von Hand abgebrochen |
+| Landungen auf dem Karton, 120 × 140 cm, ohne `--turn` | 3 von 4 zu Ende geflogenen Versuchen. Einmal landete sie daneben, weil die Position 17 cm gewandert war; die Korrektur wurde danach verbessert. Zwei weitere Flüge brachen vorher ab, einer davon mit Absturz beim Schweben (Ursache ungeklärt). |
 | Flugdauer mit 16 Bahnen | ca. 80 s, mit Nachmessen ca. 93 s |
 
-In der Simulation landete die Drohne mit Nachmessen in 26 von 26 Flügen auf dem Karton.
+In der Simulation (120 × 120 cm) landete die Drohne mit Nachmessen in 26 von 26 Flügen auf dem Karton.
 
 **Grenzen:** Von schmalen Objekten (unter ca. 20 cm) sind nur die Position und eine Mindesthöhe
 bekannt. Sehr flache Objekte können fehlen, und schwache Spuren sind manchmal Fehlalarme. Sie sind als
@@ -66,10 +66,10 @@ python main.py survey          # nur scannen, Landung am Start
 python main.py fly             # scannen und auf der besten Fläche landen
 ```
 
-Der vollständige Flug von oben:
+Der vollständige Flug, hier über 120 × 120 cm:
 
 ```bash
-python main.py fly --size 1.2 1.4 --spacing 0.094 --max-obstacle 0.25 --hold-height --remeasure --out show
+python main.py fly --size 1.2 1.2 --spacing 0.094 --max-obstacle 0.25 --hold-height --remeasure --out show
 ```
 
 | Option | Bedeutung |

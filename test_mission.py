@@ -329,3 +329,18 @@ def test_turn_flies_nose_first(tmp_path, turn):
         assert off.max() < 15 and yaw.max() > 170
     else:
         assert yaw.max() < 1
+
+
+def test_shift_follows_clear_evidence():
+    """Wie in show_final: 17 cm gewandert, die Überflüge streifen das Objekt nur."""
+    import rechteck
+    rect = rechteck.Rechteck(.75, .65, np.radians(37), .18, .135, .15, .02, 0.)
+    true = np.array([.10, -.14])
+    t = np.linspace(-.5, .5, 200)
+    xy = np.r_[np.c_[np.full(200, .75), .65 + t], np.c_[.75 + t, np.full(200, .65)]]
+    moved = [rect.x + true[0], rect.y + true[1], *rect[2:7]]
+    h = rechteck._model(xy[:, 0], xy[:, 1], moved)
+    h += np.random.default_rng(0).normal(0, .004, len(h))
+    found, error = rechteck.shift(rect, np.c_[xy, h])
+    assert np.hypot(*(found - true)) < .05
+    assert error < .02
