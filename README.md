@@ -1,4 +1,9 @@
-# Crazyflie: Gelände vermessen und auf der besten Fläche landen
+# TerraLander
+
+**Autonome Geländevermessung und Landeplatzsuche mit einer Mini-Drohne**
+
+Die Idee dahinter: Wer an einem unbekannten Ort landen will, muss ihn erst vermessen und dann die
+passende Fläche auswählen. TerraLander löst dieses Landeproblem im Kleinen.
 
 Eine 30 g schwere Drohne (Bitcraze Crazyflie mit Flow-Deck v2) fliegt einen unbekannten Bereich in
 Bahnen ab, baut aus einem nach unten gerichteten Abstandssensor ein Höhenmodell, findet darin die Objekte, wählt
