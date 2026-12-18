@@ -29,6 +29,7 @@ class Config:
     remeasure: bool = False      # Ziel vor dem Landen kreuzweise nachmessen
     target_size: tuple = None    # m, bekannte Maße des Landeobjekts
     direct_radius: float = 0.125  # m, Mindestabstand zum Rand ohne Nachmessen
+    offset: tuple = (0.0, 0.0)   # m, Landepunkt nach vorne/links verschieben
     min_height: float = 0.10     # m, flachere Flächen zählen als Boden
     hold_height: bool = False    # Höhenregler auf den Bahnen einfrieren (siehe _frozen_line)
     turn: bool = False           # auf jeder Bahn mit der Nase voraus fliegen
@@ -475,6 +476,7 @@ class Mission:
                 self.say(f"Ungeeignet, nächste Fläche: x={spot.x:.2f} y={spot.y:.2f} "
                          f"Höhe={spot.height:.2f} m")
                 continue
+            fine = fine._replace(x=fine.x + c.offset[0], y=fine.y + c.offset[1])
             self.say(f"Nachgemessen: x={fine.x:.2f} y={fine.y:.2f} Höhe={fine.height:.2f} m")
             self.move(fine.x, fine.y)
             self.hold(1.0)

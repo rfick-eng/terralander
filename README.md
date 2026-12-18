@@ -44,7 +44,7 @@ Echte Flüge mit einem Karton von 35,5 × 26,5 × 15 cm:
 |---|---|
 | Gemessene Höhe (5 Flüge über 120 × 140 cm, ohne `--turn`) | 14,6 bis 15,9 cm |
 | Gemessene Grundfläche aus dem Raster | 30–40 × 35–45 cm, also etwas zu groß |
-| Landungen auf dem Karton, ohne `--turn` | 3 von 6 zu Ende geflogenen Versuchen. Einmal landete sie daneben, einmal traf sie die Kante und kippte herunter, einmal brach sie die Landung ab und flog zum Start zurück. Nach jedem dieser Flüge wurde die Landung verbessert. Dazu kamen Abbrüche wegen leerem Akku, von Hand und ein Absturz beim Schweben (Ursache ungeklärt). |
+| Landungen auf dem Karton, ohne `--turn` | 3 von 7 zu Ende geflogenen Versuchen. Einmal landete sie daneben, zweimal traf sie den Rand und kippte herunter, einmal brach sie die Landung ab und flog zum Start zurück. Nach jedem dieser Flüge wurde die Landung verbessert. Dazu kamen Abbrüche wegen leerem Akku, von Hand und ein Absturz beim Schweben (Ursache ungeklärt). |
 | Flugdauer mit 16 Bahnen | ca. 80 s, mit Nachmessen ca. 93 s |
 
 In der Simulation (120 × 120 cm) landete die Drohne mit Nachmessen in 26 von 26 Flügen auf dem Karton.
@@ -79,6 +79,7 @@ python main.py fly --size 1.2 1.2 --spacing 0.094 --max-obstacle 0.25 --hold-hei
 | `--spacing` | Abstand der Bahnen in m |
 | `--hold-height` | Höhenregler auf den Bahnen einfrieren |
 | `--remeasure` | Ziel vor der Landung nachmessen |
+| `--offset VOR LINKS` | Landepunkt mit `--remeasure` um ein paar cm verschieben, in m |
 | `--turn` | am Bahnende umdrehen und immer mit der Nase voraus fliegen (Experiment, **nicht empfohlen**: Im echten Flug driftete die Drohne dabei stark ab, ohne es zu merken) |
 | `--min-height` | flachere Flächen zählen als Boden (Standard 5 cm) |
 | `--uri` | Adresse der Drohne |

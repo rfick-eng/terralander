@@ -362,3 +362,18 @@ def test_steady_accepts_normal_sway(tmp_path, sway, ok):
             m.samples.append(m.last)
     m.tick = tick
     assert m._steady() is ok
+
+
+def test_offset_moves_landing_point(tmp_path):
+    from sim import SimDrone as Sim
+    ends = []
+    for offset in ((0., 0.), (.03, -.02)):
+        box = (.3, .7, .3, .7, .15)
+        d = Sim([box], seed=3, sensor="blend")
+        m = Mission(d, Config(size_x=1., size_y=1., max_obstacle=.25, hold_height=True, spacing=.1,
+                              min_height=.05, remeasure=True, offset=offset, out=str(tmp_path)),
+                    say=lambda _: None)
+        spot = m.run()
+        assert spot is not None and d.landed_height() == .15
+        ends.append((spot.x, spot.y))
+    assert np.subtract(*ends[::-1]) == pytest.approx([.03, -.02], abs=.005)

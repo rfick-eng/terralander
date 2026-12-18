@@ -50,6 +50,8 @@ def main():
                    help="flachere Flächen zählen als Boden")
     p.add_argument("--remeasure", action="store_true",
                    help="Ziel vor dem Landen kreuzweise nachmessen")
+    p.add_argument("--offset", type=float, nargs=2, default=(0.0, 0.0), metavar=("VOR", "LINKS"),
+                   help="Landepunkt in m verschieben (LINKS negativ = rechts), nur mit --remeasure")
     p.add_argument("--target-size", type=float, nargs=2, metavar=("LÄNGE", "BREITE"),
                    help="bekannte Maße des Landeobjekts in m, macht --remeasure genauer")
     p.add_argument("--spacing", type=float, default=0.10,
@@ -63,7 +65,7 @@ def main():
     p.add_argument("--blur", action="store_true", help="nur sim: stark verschmierte Kanten")
     a = p.parse_args()
     cfg = Config(size_x=a.size[0], size_y=a.size[1], max_obstacle=a.max_obstacle, speed=a.speed,
-                 landing_radius=a.landing_radius, hold_height=a.hold_height, spacing=a.spacing, min_height=a.min_height, remeasure=a.remeasure, target_size=a.target_size,
+                 landing_radius=a.landing_radius, hold_height=a.hold_height, spacing=a.spacing, min_height=a.min_height, remeasure=a.remeasure, offset=a.offset, target_size=a.target_size,
                  turn=a.turn, out=a.out, land_on_target=a.mode != "survey")
 
     if a.mode == "sim":
