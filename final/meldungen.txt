@@ -1,0 +1,15 @@
+0.00  Start, Flughöhe 0.60 m, Scan dauert ca. 60 s
+271.62  Schwebeschub 44005
+325.40  Gefundene Objekte:
+Nr.  vor   links  Länge  Breite  Höhe   (cm)
+ 1    78     55     40      45  14.6
+ 2    60     93      schmal    mindestens 8
+ 3    65     15      schmal    mindestens 4
+ 4   122     24      schmal    mindestens 2  (unsicher)
+ 5    -3     -2      schmal    mindestens 2  (unsicher)
+ 6    37     68      schmal    mindestens 2  (unsicher)
+325.40  Beste Fläche: x=0.70 y=0.60 Höhe=0.15 m
+337.83    Seit dem Scan gewandert: -2 cm vor/zurück, -0 cm seitlich (Restfehler 1.1 cm)
+337.83  Nachgemessen: x=0.74 y=0.55 Höhe=0.15 m
+345.70  Gelandet auf 0.15 m Höhe.
+345.70  Gespeichert: show_4/modell_3d.html, .png, .obj, .npz, _messpunkte.csv

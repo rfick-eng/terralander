@@ -14,13 +14,13 @@ Entstanden bei einem Drohnen-Hackathon eines Universitätslehrstuhls.
 
 ![Höhenmodell links, erkannte Objekte als Hitboxen rechts](bilder/3d_ansicht.png)
 
-Ein echter Flug zum Drehen und Zoomen: [`beispiel/modell_3d.html`](beispiel/modell_3d.html)
-herunterladen und im Browser öffnen.
+Der finale Flug zum Drehen, Zoomen und Abspielen: [`final/modell_3d.html`](final/modell_3d.html)
+herunterladen und im Browser öffnen. Alle Flüge, auch die misslungenen, stehen im [Fluglog](FLUGLOG.md).
 
 ## Ablauf
 
 1. **Abheben** und den Schwebeschub messen.
-2. **Scannen** in parallelen Bahnen, z. B. 16 Bahnen auf 120 × 140 cm.
+2. **Scannen** in parallelen Bahnen, z. B. 14 Bahnen auf 120 × 120 cm.
 3. **Höhenmodell** berechnen, Objekte finden und vermessen.
 4. **Landeplatz wählen:** die höchste Fläche, die breit genug ist.
 5. **Nachmessen** (`--remeasure`): Ziel zweimal kreuzweise überfliegen und ausgleichen, wie weit die
@@ -42,10 +42,10 @@ Echte Flüge mit einem Karton von 35,5 × 26,5 × 15 cm:
 
 | | |
 |---|---|
-| Gemessene Höhe (5 Flüge über 120 × 140 cm, ohne `--turn`) | 14,6 bis 15,9 cm |
-| Gemessene Grundfläche aus dem Raster | 30–40 × 35–45 cm, also etwas zu groß |
-| Landungen auf dem Karton, ohne `--turn` | 3 von 7 zu Ende geflogenen Versuchen. Einmal landete sie daneben, zweimal traf sie den Rand und kippte herunter, einmal brach sie die Landung ab und flog zum Start zurück. Nach jedem dieser Flüge wurde die Landung verbessert. Dazu kamen Abbrüche wegen leerem Akku, von Hand und ein Absturz beim Schweben (Ursache ungeklärt). |
-| Flugdauer mit 16 Bahnen | ca. 80 s, mit Nachmessen ca. 93 s |
+| Gemessene Höhe (9 Flüge ohne `--turn`) | 14,6 bis 15,9 cm |
+| Gemessene Grundfläche aus dem Raster | 30–40 × 20–45 cm, also nur grob |
+| Landungen auf dem Karton, ohne `--turn` | 4 von 8 zu Ende geflogenen Versuchen, darunter der finale Flug. Die Landung wurde zwischendurch mehrfach verbessert, Einzelheiten im [Fluglog](FLUGLOG.md). |
+| Flugdauer des finalen Flugs (14 Bahnen, mit Nachmessen) | 81 s |
 
 In der Simulation (120 × 120 cm) landete die Drohne mit Nachmessen in 26 von 26 Flügen auf dem Karton.
 
