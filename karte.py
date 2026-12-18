@@ -22,5 +22,5 @@ for folder in map(Path, sys.argv[1:]):
     objects = find_all(hmap, path)
     print("\n".join(table(objects)))
     hmap.save(folder / "modell", spot, path)
-    save_view(folder / "modell_3d.html", hmap, spot, path, f"Höhenmodell {folder.resolve().name}", objects)
+    save_view(folder / "modell_3d.html", hmap, spot, path, f"TerraLander: {folder.resolve().name}", objects)
     print(folder / "modell_3d.html")

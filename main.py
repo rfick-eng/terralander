@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Crazyflie: Bereich abfliegen, Höhenmodell bauen, auf der höchsten Fläche landen.
+"""TerraLander: Bereich abfliegen, Höhenmodell bauen, auf der höchsten Fläche landen.
 
   python main.py sim      Simulation ohne Hardware
   python main.py check    Verbindung und Sensoren prüfen, Motoren bleiben aus

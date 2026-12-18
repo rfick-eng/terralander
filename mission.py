@@ -580,7 +580,7 @@ class Mission:
     def _save(self, hmap, prefix, spot, points):
         hmap.save(prefix, spot, points)
         save_view(f"{prefix}_3d.html", hmap, spot, points,
-                  f"Höhenmodell {prefix.parent.name}", self.objects)
+                  f"TerraLander: {prefix.parent.name}", self.objects)
         np.savetxt(f"{prefix}_objekte.csv", np.array(self.objects, float).reshape(-1, 6),
                    delimiter=",", header="x,y,laenge,breite,hoehe,schmal", comments="", fmt="%.3f")
         np.savetxt(f"{prefix}_messpunkte.csv", np.array(points, float), delimiter=",",
