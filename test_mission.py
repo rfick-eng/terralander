@@ -344,3 +344,21 @@ def test_shift_follows_clear_evidence():
     found, error = rechteck.shift(rect, np.c_[xy, h])
     assert np.hypot(*(found - true)) < .05
     assert error < .02
+
+
+@pytest.mark.parametrize("sway, ok", [(0.065, True), (0.16, False)])
+def test_steady_accepts_normal_sway(tmp_path, sway, ok):
+    """Wie in show_final_2: normales Pendeln darf die Landung nicht verhindern."""
+    m = Mission(SimDrone([]), Config(out=str(tmp_path)), say=lambda _: None)
+    m.cmd = np.array([.6, .6, .6])
+    k = [0]
+
+    def tick():
+        for _ in range(5):
+            k[0] += 1
+            phase = k[0] * 2 * np.pi / 150
+            m.last = Sample(k[0] / 100, .6 + sway * np.cos(phase), .6 + sway * np.sin(phase),
+                            .6, .6, 0., 4., False)
+            m.samples.append(m.last)
+    m.tick = tick
+    assert m._steady() is ok

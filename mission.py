@@ -492,16 +492,24 @@ class Mission:
         return None
 
     def _steady(self):
-        """Warten, bis die Drohne 0,5 s lang ruhig über dem Ziel steht."""
-        calm = 0
-        for _ in range(int(5.0 / TICK)):
+        """Warten, bis die Drohne ruhig über dem Ziel steht.
+
+        Ein Pendeln von 4-7 cm ist im echten Flug normal. Bleibt sie dabei im Mittel über dem
+        Ziel, darf sie nach 4 s trotzdem landen. Nur echtes Schaukeln oder Abdriften zählt.
+        """
+        calm, aside = 0, []
+        for _ in range(int(4.0 / TICK)):
             self.tick()
             recent = [s.range for s in self.samples[-50:]]
-            calm = calm + 1 if (np.hypot(self.last.x - self.cmd[0], self.last.y - self.cmd[1]) < 0.04
-                                and max(recent) - min(recent) < 0.05) else 0
+            aside.append((self.last.x - self.cmd[0], self.last.y - self.cmd[1]))
+            calm = calm + 1 if (np.hypot(*aside[-1]) < 0.055
+                                and max(recent) - min(recent) < 0.06) else 0
             if calm * TICK >= 0.5:
                 return True
-        return False
+        last = np.array(aside[-40:])
+        heights = [s.range for s in self.samples[-200:]]
+        return bool(np.hypot(*last.mean(axis=0)) < 0.04 and np.hypot(*last.T).max() < 0.09
+                    and max(heights) - min(heights) < 0.08)
 
     def _center_on(self, scan, spot):
         """Ziel zweimal kreuzweise überfliegen und die Position daran neu ausrichten.
