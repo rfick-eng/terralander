@@ -79,7 +79,7 @@ python main.py fly --size 1.2 1.4 --spacing 0.094 --max-obstacle 0.25 --hold-hei
 | `--spacing` | Abstand der Bahnen in m |
 | `--hold-height` | Höhenregler auf den Bahnen einfrieren |
 | `--remeasure` | Ziel vor der Landung nachmessen |
-| `--turn` | am Bahnende umdrehen und immer mit der Nase voraus fliegen (neu, bisher nur simuliert) |
+| `--turn` | am Bahnende umdrehen und immer mit der Nase voraus fliegen (Experiment, **nicht empfohlen**: Im echten Flug driftete die Drohne dabei stark ab, ohne es zu merken) |
 | `--min-height` | flachere Flächen zählen als Boden (Standard 5 cm) |
 | `--uri` | Adresse der Drohne |
 

@@ -57,7 +57,7 @@ def main():
     p.add_argument("--hold-height", action="store_true",
                    help="Höhenregler auf den Bahnen einfrieren; Bahnenden müssen freier Boden sein")
     p.add_argument("--turn", action="store_true",
-                   help="am Bahnende umdrehen und immer mit der Nase voraus fliegen")
+                   help="Experiment: am Bahnende umdrehen; driftet im echten Flug stark")
     p.add_argument("--out", default=c.out)
     p.add_argument("--seed", type=int, default=0, help="nur sim")
     p.add_argument("--blur", action="store_true", help="nur sim: stark verschmierte Kanten")
